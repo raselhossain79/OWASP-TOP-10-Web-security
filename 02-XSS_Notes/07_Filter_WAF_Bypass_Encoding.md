@@ -2,133 +2,829 @@
 
 ## Scope of This File vs. File 06
 
-File 06 (CSP) covers bypassing the **browser's own** execution policy after a payload has already reached the page unencoded. This file covers the **earlier** problem: getting a payload **past server-side input filtering, output encoding, or a Web Application Firewall (WAF)** so it lands in the response in an exploitable form at all. These are distinct, sequential obstacles — a payload might sail past every filter described here and still be neutered by CSP, or vice versa.
+File 06 (CSP) covers bypassing the browser's own execution policy after a payload has reached the page. This file covers the earlier stages: getting input past server-side filtering, HTML sanitization, output encoding inconsistencies, and Web Application Firewall (WAF) inspection.
+
+These are distinct security mechanisms:
+
+- **Input Filtering:** Blocks or modifies specific characters, keywords, tags, or patterns.
+- **Output Encoding:** Converts special characters into a representation that prevents them from being interpreted as executable markup or code in the relevant context.
+- **HTML Sanitization:** Removes or modifies dangerous HTML elements, attributes, and other constructs while preserving permitted HTML.
+- **WAF:** Inspects HTTP traffic and attempts to detect and block malicious requests.
+- **CSP:** Restricts which scripts and other resources the browser is allowed to execute or load.
+
+A payload passing through a WAF does not automatically mean XSS is possible. It must still reach an executable browser context.
+
+---
 
 ## Step Zero: Character-by-Character Probing (Always Do This First)
 
-Before attempting any bypass, determine **exactly** what the filter does to each individual special character. Submit each one alone and observe the result:
+Before attempting any bypass, determine exactly what the application does with individual special characters.
+
+Submit each character independently and inspect the response.
 
 | Character | Possible outcomes |
 |---|---|
-| `<` `>` | Passed through / HTML-entity-encoded (`&lt;` `&gt;`) / stripped entirely |
-| `"` `'` | Passed through / HTML-entity-encoded (`&quot;` `&#x27;`) / backslash-escaped (`\"` `\'`) / stripped |
-| `/` | Sometimes stripped specifically to block closing tags (`</script>`) while leaving opening tags intact |
-| `(` `)` | Occasionally stripped/blocked specifically to prevent function calls in JS-context filters |
-| backtick `` ` `` | Relevant for template-literal contexts; often forgotten by filters that only think about quotes |
+| `<` `>` | Passed through / HTML-entity-encoded / stripped |
+| `"` `'` | Passed through / HTML-entity-encoded / backslash-escaped / stripped |
+| `/` | Passed through / stripped |
+| `(` `)` | Passed through / stripped / encoded |
+| Backtick `` ` `` | Passed through / stripped |
+| `&` | Passed through / entity-encoded |
+| `%` | Passed through / URL-decoded / normalized |
+| `\` | Passed through / escaped / stripped |
+| NUL (`%00`) | Rejected / stripped / replaced / inconsistent handling |
 
-This single step determines which bypass family below is even relevant — never skip it and jump straight to "try a famous bypass payload."
+### What to Inspect
+
+Do not rely on only one representation.
+
+1. **Raw HTTP Response:** Determine what the server actually returned.
+2. **View Source:** Inspect the original HTML response.
+3. **DOM Inspector:** Check how the browser constructed the DOM.
+4. **Browser Behavior:** Determine whether the final result is interpreted as executable code or ordinary data.
+
+For example:
+
+Input:
+
+```html
+<script>alert(1)</script>
+```
+
+Response:
+
+```html
+&lt;script&gt;alert(1)&lt;/script&gt;
+```
+
+This may be safe in an ordinary HTML text context. However, the same value could become dangerous if another processing step places it into an unsafe HTML parsing sink.
+
+**Important:** Reflection does not automatically mean XSS. Always identify the final execution context.
+
+---
 
 ## Technique 1 — Tag/Attribute Allowlist Bypass via Unexpected Elements
 
-When `<script>` specifically is blocked/stripped but other tags pass through, use any element that supports an **auto-firing event handler**:
+When `<script>` is specifically blocked or removed but other HTML elements are allowed, test alternative elements that support event handlers.
+
+Example:
+
 ```html
 <svg onload=alert(document.domain)>
 ```
-Breakdown:
-- `<svg>` is a legitimate HTML5 element, frequently absent from naive blocklists that only enumerate `script`, `iframe`, `object`, `embed`.
-- `onload` fires automatically the moment the SVG element finishes loading — no click, no hover, no additional trigger needed, unlike `onclick`/`onmouseover` which require interaction.
-- This is the standard substitute whenever `<script>` is blocked by tag-name but the filter doesn't also strip arbitrary event-handler attributes from other tags.
 
-Other reliable auto-firing alternatives, useful when one specific tag is specifically blocked:
+Breakdown:
+
+- `<svg>` is a legitimate SVG element.
+- `onload` is an event-handler attribute.
+- The load event can execute the handler without requiring a click.
+- This can work when a filter blocks script tags but does not properly restrict event-handler attributes.
+
+Other alternatives:
+
 ```html
-<body onload=alert(document.domain)>
 <img src=x onerror=alert(document.domain)>
+```
+
+```html
 <video><source onerror=alert(document.domain)>
+```
+
+```html
 <details open ontoggle=alert(document.domain)>
 ```
-- `<img src=x onerror=...>` — covered mechanically in file 04; the deliberately invalid `src=x` guarantees the `error` event fires immediately.
-- `<details open ontoggle=...>` — the `open` boolean attribute makes the element start in its expanded state, which itself fires the `toggle` event immediately on render, executing `ontoggle` with zero interaction. This one is a favorite when both `<svg>` and `<img>` end up on someone's blocklist (some filters specifically target the two most "famous" alternatives and miss less commonly used elements).
+
+Important details:
+
+- `img src=x onerror=...` relies on a failed image load.
+- `details open ontoggle=...` relies on a toggle event. Its timing and behavior should be verified in the target browser.
+- `<body onload>` is not a universal replacement because an injected fragment does not necessarily create or control the document's body element.
+- Event-handler execution depends on the insertion method, browser parsing, and the element's actual event behavior.
+
+**When to use:** When angle brackets survive, but specific dangerous element names are being blocked.
+
+---
 
 ## Technique 2 — Custom/Unknown Tag Names
 
-If a filter strips a **specific list of known tag names** but doesn't validate that injected tags are actual valid HTML elements, browsers still parse and apply attributes to entirely made-up tag names:
+If a filter removes a specific list of known tag names but does not validate arbitrary element names, test a custom or unknown element.
+
+Example:
+
 ```html
 <xss onmouseover=alert(document.domain)>hover me</xss>
 ```
+
 Breakdown:
-- `<xss>` is not a real HTML element, but browsers don't reject unrecognized tag names — they render them as generic inline elements and still process any standard event-handler attribute on them.
-- This defeats any filter built as a hardcoded denylist of "dangerous" tag names (`script`, `iframe`, `object`, `svg`, `img`, etc.) — since the filter is checking tag *identity*, not the more fundamental fact that *any* element can carry an executing event-handler attribute.
 
-## Technique 3 — Case Variation and Null-Byte/Whitespace Insertion (Legacy Filters)
+- `<xss>` is not a standard HTML element.
+- Browsers can still represent unknown HTML elements in the DOM.
+- Standard event-handler attributes can be processed on such elements.
+- Hovering over the element triggers the `onmouseover` event.
 
-Older, naive regex-based filters sometimes match tag names case-sensitively or expect no whitespace irregularities:
+This can defeat simplistic denylist filters that block known dangerous element names without addressing event-handler attributes.
+
+Important:
+
+- The custom tag itself has no special execution capability.
+- The event handler is what makes the example executable.
+- `onmouseover` requires user interaction.
+- A real custom element or framework component may have additional behavior, so test the actual rendering context.
+
+**When to use:** When specific known tags are blocked but arbitrary tags and event handlers survive.
+
+---
+
+## Technique 3 — Case Variation, Whitespace and Null Bytes
+
+These are three separate parsing and filtering considerations.
+
+### A. Case Variation
+
+HTML tag names and attribute names are case-insensitive.
+
+Example:
+
 ```html
 <ScRiPt>alert(document.domain)</sCrIpT>
-<img src=x OnErRoR=alert(document.domain)>
-<img src=x on\terror=alert(document.domain)>
 ```
-Breakdown:
-- HTML tag names and attribute names are case-**insensitive** to the browser parser — `<ScRiPt>` executes identically to `<script>`. A filter using a case-sensitive string match (`indexOf('<script>')` instead of a case-insensitive regex) is trivially defeated this way.
-- A literal tab character (`\t`) or other whitespace inserted mid-attribute-name in `on\terror` is tolerated by some (older/non-standard) parsing paths and by naive filters expecting an exact `onerror=` substring match, though modern standard browser parsers are generally strict about this — test directly against the target browser rather than assuming this works universally; it's included here as a known historical technique worth a quick test, not a guaranteed bypass on modern engines.
+
+```html
+<img src=x OnErRoR=alert(document.domain)>
+```
+
+A browser's HTML parser treats the mixed-case names equivalently to their lowercase versions.
+
+However, a case-sensitive filter might only search for:
+
+```text
+<script>
+onerror
+```
+
+Therefore, changing case may evade simplistic string matching.
+
+**Limitation:** Modern filters often normalize case before inspection, so this is not a universal bypass.
+
+### B. Whitespace Variation
+
+HTML syntax allows whitespace between an element name and its attributes.
+
+Example:
+
+```html
+<svg	onload=alert(1)>
+```
+
+The separation above must contain an actual tab character, not the literal characters `%09`.
+
+Another historical variation is:
+
+```html
+<svg/onload=alert(1)>
+```
+
+Depending on HTML parsing and the exact browser context, the slash can be interpreted as a self-closing marker followed by an attribute. It should be tested rather than assumed to work universally.
+
+Important distinction:
+
+```html
+<img src=x on	error=alert(1)>
+```
+
+This is not a reliable `onerror` variation. Whitespace inside the attribute name separates it into different tokens.
+
+Also:
+
+```html
+<svg%09onload=alert(1)>
+```
+
+Only becomes a tab-separated representation if an earlier decoding step actually converts `%09` into a tab before HTML parsing.
+
+### C. Null Byte (`%00`)
+
+A null byte is represented as:
+
+```text
+%00
+```
+
+Some older software and parsers handled NUL characters inconsistently.
+
+For example, one component might truncate a string at the null byte while another component processes the full input.
+
+This can create parsing or validation inconsistencies.
+
+However:
+
+- Modern browser HTML parsing does not treat NUL as a reliable tag separator.
+- NUL characters may be rejected, stripped, or replaced.
+- It is not a generally reliable XSS bypass.
+
+**Practical takeaway:** Investigate null-byte handling only when there is evidence of inconsistent processing between components.
+
+---
 
 ## Technique 4 — Double Encoding
 
-If the application HTML-decodes input **once** before applying a security check, but the browser itself will decode entities again at render time, double-encoding can smuggle a payload past the check:
-```
-%26lt%3Bscript%26gt%3Balert(document.domain)%26lt%3B%2Fscript%26gt%3B
-```
-Breakdown:
-- This is `&lt;script&gt;alert(document.domain)&lt;/script&gt;` (standard single HTML-entity encoding), itself then **URL-encoded** a second time (`&` → `%26`, `;` → `%3B`, etc.).
-- If the server's filter/validation step only URL-decodes the request **once** before checking for dangerous substrings like `<script>`, it sees the harmless-looking entity-encoded form `&lt;script&gt;...` and lets it through — but if the value is later **HTML-decoded again** somewhere downstream (e.g. a second processing layer, or the browser's own HTML entity decoding when rendering text content that itself contains entities) the actual `<script>` tag re-emerges and executes.
-- This specifically exploits **inconsistent decode-count between the security check and the final render path** — always test whether your target decodes input more times than its filter does.
+Double encoding is useful when different processing layers decode the same input a different number of times.
 
-## Technique 5 — Encoding Inside Already-Established Contexts (Not a "Filter Bypass" Per Se, But Often Confused With One)
+Consider the original payload:
 
-Once you're already inside a JS string or HTML attribute context (no tag-injection needed), you can use **JavaScript Unicode escapes** or **HTML character references** to represent otherwise-blocked literal characters:
+```html
+<svg onload=alert(1)>
+```
+
+Single URL encoding:
+
+```text
+%3Csvg%20onload%3Dalert(1)%3E
+```
+
+Double URL encoding:
+
+```text
+%253Csvg%2520onload%253Dalert(1)%253E
+```
+
+### How the Technique Works
+
+Imagine the following processing sequence:
+
+1. The attacker sends the double-encoded input.
+2. The WAF decodes it once.
+3. The WAF sees the still-encoded representation:
+
+```text
+%3Csvg%20onload%3Dalert(1)%3E
+```
+
+4. The WAF does not identify it as an HTML tag.
+5. The application performs another decoding operation.
+6. The application receives:
+
+```html
+<svg onload=alert(1)>
+```
+
+7. If the application inserts this value into an unsafe HTML context, XSS may become possible.
+
+### Critical Distinction
+
+Double encoding alone does not cause XSS.
+
+The vulnerability depends on inconsistent decoding between the security inspection layer and the application.
+
+Also, HTML entity decoding does not automatically turn decoded text into newly parsed HTML markup.
+
+For example:
+
+```html
+&lt;script&gt;alert(1)&lt;/script&gt;
+```
+
+In ordinary HTML text content, this is displayed as text rather than executed as a script.
+
+**Core concept: Decode-count mismatch and inconsistent interpretation between components.**
+
+---
+
+## Technique 5 — Encoding Inside Already-Established Contexts
+
+This technique is not necessarily a filter bypass. It is useful when the attacker has already reached a JavaScript or HTML attribute context.
+
+### A. JavaScript Unicode Escapes
+
+Example:
+
 ```javascript
 \u0061lert(document.domain)
 ```
+
 Breakdown:
-- `\u0061` is the JavaScript Unicode escape sequence for the character `a` (hex codepoint 0x61). The JS engine decodes escape sequences **before** evaluating the resulting identifier, so `\u0061lert` is parsed as the literal function name `alert` — useful if a filter specifically string-matches the literal substring `alert` (or similar dangerous-function-name blocklist) anywhere in the input but doesn't account for Unicode-escaped equivalents.
-- Similarly, HTML attribute contexts accept numeric/named character references inside `javascript:` URLs and certain attribute values: `&#97;lert(1)` decodes to `alert(1)` by the HTML parser before the browser evaluates it as a URL/script.
-- This technique matters most against **keyword/substring blocklists** (filters that search literally for `alert`, `eval`, `document.cookie`, etc., rather than fully parsing what the final executed code would be) — it does nothing against `<`/`>` stripping, since it operates entirely *within* a context you've already successfully landed in.
+
+```text
+\u0061 = a
+```
+
+The JavaScript parser recognizes the Unicode escape inside an identifier.
+
+Therefore:
+
+```javascript
+\u0061lert(1)
+```
+
+is interpreted as:
+
+```javascript
+alert(1)
+```
+
+This may evade a filter that only searches for the literal string `alert`.
+
+Important: This works in JavaScript code syntax. If the same characters occur inside an ordinary JavaScript string, they are string data rather than a function call.
+
+### B. HTML Character References
+
+Example:
+
+```html
+<a href="javascript:&#97;lert(1)">Click</a>
+```
+
+Breakdown:
+
+```text
+&#97; = a
+```
+
+The HTML parser decodes the character reference while processing the attribute value.
+
+The resulting attribute value can contain:
+
+```text
+javascript:alert(1)
+```
+
+The browser may then process it as a JavaScript URL when the link is activated, subject to browser security restrictions and applicable policies.
+
+### Important Difference
+
+| Encoding | Decoded by |
+|---|---|
+| `\u0061` | JavaScript parser |
+| `&#97;` | HTML parser |
+| `%61` | URL decoding process |
+
+These are not interchangeable.
+
+For example, HTML character references are not generally decoded inside the raw-text contents of a `<script>` element.
+
+**Always identify which parser will process the input.**
+
+---
 
 ## Technique 6 — Polyglot Payloads
 
-A polyglot is a single payload string engineered to execute correctly across **multiple different injection contexts simultaneously**, useful when you don't know in advance exactly which context your input lands in (e.g., automated scanning, or a CMS that reuses the same field across several different render templates):
-```
-jaVasCript:/*-/*`/*\`/*'/*"/**/(/* */onerror=alert(document.domain) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\x3csVg/<sVg/oNloAd=alert(document.domain)//>\x3e
-```
-Breakdown (high level — full character-by-character coverage would be excessive for any one technique, but the structural idea matters):
-- The `jaVasCript:` prefix with mixed case targets `javascript:` URL-scheme contexts.
-- The chain of `/*...*/` comment markers and varied quote characters (`` ` ``, `'`, `"`) are designed so that whichever quote/comment syntax the actual surrounding context uses, *some* segment of this string correctly closes out the preceding context and exposes the trailing `<svg onload=...>` segment as live markup.
-- The `</stYle/</titLe/</teXtarEa/</scRipt/` sequence attempts to close out several different possible *parent* tag contexts (`<style>`, `<title>`, `<textarea>`, `<script>`) the input might have been placed inside, since each of those tags treats its content differently (raw text vs. markup) until its specific closing tag is seen.
-- The trailing `<svg onload=alert(document.domain)>` is the actual payload — everything before it exists purely to maximize the chance of breaking out of *whatever* the real, unknown context turns out to be.
-- **Practical note:** polyglots are best used as a **fast triage tool** (one submission to see if *anything* fires across an unfamiliar input sink) rather than as your refined, final reportable PoC — once you get a hit, go back and craft the minimal, exact-context payload for clean reporting (per file 01's methodology).
+A polyglot is one payload designed to work across multiple possible parsing contexts.
+
+Possible contexts include:
+
+- HTML body
+- HTML attribute
+- JavaScript string
+- JavaScript URL
+- CSS or style context
+
+The objective is to test whether an unknown injection point can be broken out of using one payload.
+
+A typical polyglot may combine:
+
+- Different quote characters.
+- JavaScript comments.
+- HTML closing tags.
+- Mixed-case tag names.
+- Event-handler attributes.
+- Encoded characters.
+
+### Practical Limitations
+
+- Large payloads are more likely to trigger WAF signatures.
+- It may be difficult to understand which part actually worked.
+- A payload suitable for one context may be invalid in another.
+- Polyglots can produce false negatives when the target uses a different parser or context.
+
+### Recommended Usage
+
+Use a polyglot as an exploratory testing technique when the context is genuinely unknown.
+
+After obtaining an execution result:
+
+1. Identify the exact injection context.
+2. Remove unnecessary characters and breakout attempts.
+3. Construct a minimal context-specific payload.
+4. Verify the result again.
+5. Use that minimal payload in the final report.
+
+**Polyglots are useful for triage, not a replacement for context analysis.**
+
+---
 
 ## Technique 7 — WAF-Specific Evasion Patterns
 
-Commercial WAFs (Cloudflare, AWS WAF, Akamai, Imperva, etc.) typically detect XSS via signature/regex rules looking for common payload *shapes*. General evasion principles (test against the specific WAF in scope; none of these are universal):
-- **Whitespace/comment substitution inside tags:** `<svg%09onload=alert(1)>` (tab character in place of a space) or `<svg/onload=alert(1)>` (forward slash as separator) — many WAF regexes expect a literal space between tag name and attribute and miss alternate whitespace-equivalent separators that browsers still parse correctly.
-- **Concatenation/string-building to break up flagged substrings:** `eval('al'+'ert(1)')` — splits the literal substring `alert` so a signature looking for that exact string doesn't match, while the JS engine concatenates and evaluates it normally at runtime.
-- **Encoding mismatches between WAF and origin server:** if the WAF inspects the raw request body but the origin server applies a different decoding step (e.g. handles a non-standard encoding, or processes multipart form data differently than the WAF's parser does), payloads can be hidden from WAF inspection while still reaching and executing on the origin — this requires recon on exactly which encodings/content-types the WAF fully parses vs. passes through unexamined.
-- **IMPORTANT:** never assume a WAF bypass technique works without testing it directly against the actual in-scope target — WAF vendors update signatures constantly, and "famous" bypass strings circulating online are the first things vendors patch.
+Commercial WAFs such as Cloudflare, AWS WAF, Akamai and Imperva inspect incoming traffic using different detection and normalization mechanisms.
+
+Detection is not limited to simple regular expressions. Modern systems may also use request parsing, normalization, signatures, reputation signals, and other inspection mechanisms.
+
+No single evasion technique works against every WAF.
+
+### A. Whitespace and Separator Variation
+
+Examples:
+
+```html
+<svg	onload=alert(1)>
+```
+
+```html
+<svg/onload=alert(1)>
+```
+
+The objective is to test whether a WAF expects one specific syntactic representation while the browser accepts another.
+
+### B. String Construction
+
+If a filter blocks the literal word `alert`, a JavaScript expression may construct the property name dynamically.
+
+Example:
+
+```javascript
+window['al'+'ert'](1)
+```
+
+The JavaScript engine evaluates:
+
+```javascript
+'al' + 'ert'
+```
+
+as:
+
+```text
+alert
+```
+
+This illustrates why keyword-only filtering is insufficient.
+
+It is not guaranteed to bypass semantic or normalized inspection.
+
+### C. Encoding and Parser Mismatches
+
+Consider:
+
+```text
+Client
+  ↓
+CDN
+  ↓
+WAF
+  ↓
+Reverse Proxy
+  ↓
+Application
+  ↓
+Framework
+```
+
+Different components may interpret the same input differently.
+
+Potential differences include:
+
+- URL decoding.
+- Unicode normalization.
+- Character encoding.
+- Content-Type parsing.
+- Multipart parsing.
+- Duplicate parameter handling.
+- HTML entity handling.
+
+If the WAF inspects one representation but the application ultimately processes another, the mismatch can create a security gap.
+
+### Important Practical Note
+
+Do not assume an encoding variation bypasses a WAF without testing it directly against the in-scope target.
+
+Always compare the WAF's interpretation with the application's actual processing behavior.
+
+---
+
+## Technique 8 — Canonicalization and Normalization
+
+This concept is closely related to double encoding but deserves separate attention.
+
+Canonicalization means converting different representations of data into a consistent form.
+
+For example:
+
+```text
+<  →  %3C
+%3C  →  %253C
+```
+
+Different processing layers may perform normalization or decoding at different stages.
+
+Potential issues include:
+
+- Multiple URL decoding operations.
+- Unicode normalization differences.
+- Inconsistent case handling.
+- Different character encodings.
+- Different interpretations of special characters.
+
+### Why It Matters
+
+Suppose:
+
+```text
+WAF → Application → Framework
+```
+
+The WAF normalizes input one way, while the application performs additional transformations.
+
+The final value processed by the application may be different from the value inspected by the WAF.
+
+This is particularly important in applications using multiple middleware layers, reverse proxies, and backend services.
+
+**Remember:** The goal is to identify interpretation differences, not to blindly apply more encoding.
+
+---
+
+## Technique 9 — HTML Sanitizer Bypass and Mutation XSS (mXSS)
+
+Input filtering and HTML sanitization are not the same thing.
+
+A rich-text editor or CMS may intentionally allow HTML while using a sanitizer to remove dangerous elements and attributes.
+
+For example:
+
+```html
+<svg onload=alert(1)>
+```
+
+A sanitizer may remove the event handler or reject the element.
+
+However, security problems can occur if:
+
+- HTML is modified after sanitization.
+- Sanitized content is inserted into a different context.
+- Different parsers interpret the same markup differently.
+- A framework or library changes the markup before the browser processes it.
+
+### Mutation XSS (mXSS)
+
+mXSS is a class of vulnerabilities involving differences between HTML parsing, sanitization, serialization, and subsequent parsing.
+
+A piece of markup may be considered safe during one processing stage but become dangerous after the browser or another component transforms and reparses it.
+
+This is an advanced topic. Understand the concept before spending time on individual mXSS payloads.
+
+---
+
+## Technique 10 — Content-Type and Request Parser Differences
+
+Applications may process different request formats using different parsers.
+
+Common Content-Types:
+
+```http
+Content-Type: application/x-www-form-urlencoded
+```
+
+```http
+Content-Type: application/json
+```
+
+```http
+Content-Type: multipart/form-data
+```
+
+The WAF and the application may not interpret these formats identically.
+
+During authorized testing, investigate:
+
+- Whether the same parameter is accepted through different request formats.
+- Whether JSON and form data use different validation paths.
+- Whether duplicate parameters are handled consistently.
+- Whether the WAF and backend agree about which parameter value is authoritative.
+- Whether content decoding differs between the proxy and application.
+
+### Important
+
+Changing Content-Type alone does not create XSS.
+
+The ultimate requirement remains an unsafe output context in which attacker-controlled data becomes executable.
+
+---
 
 ## Practical Bypass Workflow
 
-1. Run Step Zero (single-character probing) — this alone often tells you which technique family is even relevant.
-2. If `<`/`>` are blocked but you're in an attribute, you don't need a "filter bypass" at all — use the attribute-breakout technique from file 01/02.
-3. If specific tag names are blocked but attributes/angle-brackets survive, try Technique 1 (alternate auto-firing tags) and Technique 2 (custom tag names) before reaching for anything exotic.
-4. If a keyword/substring blocklist seems to be in play (e.g. `alert`, `script`, `onerror` specifically stripped as literal strings rather than via HTML-aware parsing), try Technique 5 (escape sequences) and Technique 7's concatenation idea.
-5. Only reach for full polyglots (Technique 6) when you genuinely don't know the context yet — it's a recon tool, not a final answer.
-6. If a commercial WAF is clearly in front of the app (check response headers, error pages, timing), budget separate time for WAF-specific testing (Technique 7) distinct from the application-level filter testing above — they are different layers with different bypass logic.
+Use the following workflow when investigating an unfamiliar XSS filter.
+
+### Step 1 — Find Reflection
+
+Submit a unique marker:
+
+```text
+xss-test-73921
+```
+
+Determine where it appears in the response or DOM.
+
+### Step 2 — Identify the Context
+
+Determine whether the value appears in:
+
+- HTML body
+- HTML attribute
+- JavaScript string
+- JavaScript code
+- URL attribute
+- DOM-based sink
+
+### Step 3 — Perform Character Probing
+
+Test important characters individually:
+
+```text
+< > " ' / ( ) ` & % \
+```
+
+Record what happens to each one.
+
+### Step 4 — Identify the Filtering Mechanism
+
+Determine whether the application:
+
+- Strips specific tags.
+- Blocks specific attributes.
+- Encodes special characters.
+- Uses a keyword denylist.
+- Uses an HTML sanitizer.
+- Blocks the request through a WAF.
+- Applies multiple decoding operations.
+
+### Step 5 — Select the Relevant Technique
+
+| Observed behavior | Relevant investigation |
+|---|---|
+| Specific tags removed | Alternate tags / custom tags |
+| Case-sensitive matching | Case variation |
+| Encoding transformations | Decoding and normalization |
+| Keyword blocking | JavaScript Unicode escapes / string construction |
+| WAF 403 responses | WAF-layer investigation |
+| Sanitizer modifies HTML | Sanitizer behavior / parser differences |
+| Different request formats behave differently | Content-Type and parser differences |
+
+### Step 6 — Verify Browser Interpretation
+
+Do not stop at the HTTP response.
+
+Inspect the final DOM and verify whether the browser interprets the result as executable markup or JavaScript.
+
+### Step 7 — Construct a Minimal PoC
+
+Once the exact context and filtering behavior are understood, create the smallest payload that proves execution.
+
+### Step 8 — Document the Result
+
+Record:
+
+- Original input.
+- Filtered or transformed output.
+- Final injection context.
+- Technique used.
+- Browser execution result.
+- Relevant WAF behavior.
+- Actual security impact.
+
+---
 
 ## Real-World Engagement Notes
 
-- **Most real filters are denylist-based and incomplete**, not full HTML-aware sanitizers — this is exactly why Techniques 1 and 2 (alternate tags, custom tag names) succeed so often in practice; developers write `str.replace('<script>', '')` far more often than they implement a proper parser-based sanitizer.
-- **WAFs in front of an application are not the same as the application's own input handling** — a payload can be blocked by the WAF (403 response, generic block page) while the application itself remains completely unfixed underneath; always note this distinction in reports, since removing/misconfiguring the WAF later would re-expose the underlying bug.
-- **Encoding-mismatch bypasses are increasingly valuable against modern stacks** with multiple layers (CDN → WAF → load balancer → app server → framework auto-escaping) — each layer may decode/normalize input differently, and inconsistencies between layers are a rich, currently underexplored area in many real environments.
+### 1. Application Filter vs. WAF
+
+A WAF block page does not prove that the application itself is secure.
+
+For example:
+
+```text
+Request
+   ↓
+WAF
+   ↓
+403 Forbidden
+```
+
+The application may never have received the request.
+
+When testing, distinguish:
+
+- Request blocked by WAF.
+- Request accepted by WAF but rejected by application.
+- Request accepted and modified by application.
+- Request reaches an unsafe output context.
+
+### 2. WAF Bypass Is Not Automatically an XSS Vulnerability
+
+Successfully bypassing a WAF signature is not sufficient evidence of XSS.
+
+You must demonstrate that attacker-controlled input reaches an executable browser context.
+
+### 3. Denylists Are Not Reliable XSS Defenses
+
+Blocking a few known tags or keywords cannot adequately secure arbitrary HTML or JavaScript contexts.
+
+Appropriate context-aware output encoding and safe HTML sanitization are much stronger defenses.
+
+### 4. Multiple Processing Layers Matter
+
+Modern applications frequently use:
+
+```text
+CDN → WAF → Reverse Proxy → Backend → Framework
+```
+
+Investigating how these layers decode and normalize input can reveal inconsistencies that are invisible when testing only one component.
+
+### 5. WAF Should Not Be the Primary XSS Defense
+
+Even when a WAF blocks common XSS payloads, the application must still handle untrusted input safely.
+
+A WAF is an additional security layer, not a replacement for secure application development.
+
+---
 
 ## Common Mistakes
 
-- Copy-pasting a "famous" bypass payload from a cheat sheet without first doing Step Zero's character probing — wastes time on techniques irrelevant to the actual filter behavior observed.
-- Confusing a WAF block page with "the vulnerability doesn't exist" — always distinguish WAF-layer blocking from application-layer fix.
-- Over-engineering a polyglot for a final report PoC when a clean, minimal, context-specific payload (once context is known) communicates the finding far more clearly to a development team.
+- Copy-pasting famous bypass payloads without identifying the actual filtering behavior.
+- Assuming that reflected input automatically means XSS.
+- Confusing HTML entity decoding with HTML reparsing.
+- Assuming URL encoding automatically bypasses a filter.
+- Treating Null Byte as a universal parsing trick.
+- Inserting whitespace inside an attribute name and expecting the original attribute to remain valid.
+- Confusing WAF blocking with application-level sanitization.
+- Using a polyglot as the final report PoC when a minimal payload would be clearer.
+- Spending too much time on WAF bypass before identifying the injection context.
+- Assuming that every payload that passes the server will execute despite CSP or other browser restrictions.
+
+---
 
 ## Report-Writing Notes
 
-- State explicitly which characters/strings were filtered and which technique defeated that specific filter — this gives the development team the precise gap in their current denylist/encoding logic, which is more useful than just "filter can be bypassed."
-- If a WAF was involved, separate the finding into two explicit layers: "WAF blocks the common payload variant X, but the following technique Y bypasses the WAF, after which the underlying application has no further server-side defense and the payload executes" — this framing correctly informs both the WAF team and the application development team of their respective remediation responsibilities.
+A good XSS report should identify the filtering mechanism and demonstrate the actual security impact.
+
+Include:
+
+1. Vulnerable endpoint and input parameter.
+2. Original payload.
+3. Characters or strings filtered, stripped, or modified.
+4. Observed filtering behavior.
+5. Exact bypass technique used.
+6. Final browser interpretation.
+7. Proof of JavaScript execution.
+8. Security impact.
+
+If a WAF is involved, distinguish the two layers.
+
+Example report description:
+
+"The WAF blocked the initial test payload. A different input representation passed the WAF inspection and reached the application. The application subsequently placed the input into an unsafe HTML context, resulting in JavaScript execution."
+
+Only use this description when those behaviors have actually been verified.
+
+### Recommended Remediation
+
+- Apply context-aware output encoding.
+- Avoid unsafe DOM APIs such as `innerHTML` when inserting untrusted data.
+- Use `textContent` when inserting plain text.
+- Use a maintained HTML sanitizer when user-supplied HTML must be supported.
+- Avoid modifying sanitized HTML in ways that reintroduce unsafe markup.
+- Normalize input consistently before security validation.
+- Ensure WAF and application processing agree on request interpretation.
+- Use CSP as an additional defense, not the primary fix.
+- Keep sanitization libraries and security rules updated.
 
 ---
+
+## Key Learning Points
+
+1. Identify the injection context before selecting a bypass.
+2. Character-by-character probing reveals how filters transform input.
+3. Browser parsing rules can differ from simplistic server-side string matching.
+4. Alternate tags and custom elements can expose incomplete denylists.
+5. JavaScript Unicode escapes and HTML character references belong to different parsing contexts.
+6. Double encoding is primarily useful for investigating decoding inconsistencies.
+7. Polyglots are exploratory tools, not ideal final PoCs.
+8. WAF bypass and application-level XSS are separate findings that must be investigated independently.
+9. Sanitizer and parser differences can lead to advanced vulnerabilities such as mXSS.
+10. The final browser interpretation matters more than how the original request looked.
+
+**Final Takeaway:**
+
+Don't search for a bypass payload first. Understand the transformation, identify the context, determine which parser handles the input, and then construct the appropriate bypass.
+
+---
+
+## References
+
+- [PortSwigger — XSS Contexts](https://portswigger.net/web-security/cross-site-scripting/contexts)
+- [PortSwigger — XSS Cheat Sheet](https://portswigger.net/web-security/cross-site-scripting/cheat-sheet)
+- [OWASP — Cross Site Scripting Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+- [OWASP — Input Validation Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html)
+- [DOMPurify — HTML Sanitization Library](https://github.com/cure53/DOMPurify)
+
+---
+
 **Next:** `08_XSStrike_and_Dalfox.md`
