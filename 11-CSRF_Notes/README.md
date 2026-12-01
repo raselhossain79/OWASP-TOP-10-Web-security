@@ -58,7 +58,5 @@ In practice, CSRF has not gone away:
   grouped thematically. Where no PortSwigger lab exists for a technique (e.g. the
   XSS-steals-token chaining pattern), this is stated honestly rather than mapped to
   an unrelated lab.
-- All files are written in full English. No Bangla or Banglish anywhere in the
-  deliverables.
 - This series assumes you already understand HTTP, cookies, and basic browser
   same-origin policy concepts. It does not re-explain those from zero.
