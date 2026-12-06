@@ -58,7 +58,7 @@ come before rare, advanced ones.
 | 8 | XPath Injection | `XPath_Injection_Notes/` | ⬜ Planned | ⚪ Low | Niche — only relevant against XML-backed query systems |
 | 9 | CRLF / HTTP Header Injection | `CRLF_Injection_Notes/` | ⬜ Planned | 🟡 Medium | Often a stepping stone into cache poisoning/header-based chains |
 | 10 | Broken Access Control | `Broken_Access_Control_Notes/` | ⬜ Planned | 🔴 High | **The single most common bug bounty finding category** — IDOR, privilege escalation |
-| 11 | Cross-Site Request Forgery | `CSRF_Notes/` | ⬜ Planned | 🟡 Medium | Less common than pre-2020 due to SameSite defaults, but still found and chains well with XSS |
+| 11 | Cross-Site Request Forgery | `CSRF_Notes/` | ✅ Complete | 🟡 Medium | Less common than pre-2020 due to SameSite defaults, but still found and chains well with XSS |
 | 12 | Identification & Auth Failures | `Auth_Failures_Notes/` | ⬜ Planned | 🔴 High | Brute force, session flaws, MFA bypass — consistently found in real assessments |
 | 13 | Cryptographic Failures | `Cryptographic_Failures_Notes/` | ⬜ Planned | 🟡 Medium | JWT misconfiguration specifically is increasingly common and high-value |
 | 14 | Server-Side Request Forgery | `SSRF_Notes/` | ⬜ Planned | 🔴 High | High payout, very common on cloud-hosted modern apps (metadata endpoint abuse) |
