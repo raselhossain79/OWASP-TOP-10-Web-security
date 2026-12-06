@@ -46,7 +46,7 @@ test or bug bounty hunt.
 
 All lab references point to PortSwigger Web Security Academy
 (`portswigger.net/web-security/cors`), confirmed against the live Academy lab
-listing. There are **4 labs** in this topic, and they are listed in `04` in their
+listing. There are **3 labs** in this topic, and they are listed in `03` in their
 official progression order (Apprentice → Practitioner). This is the same honest
 mapping discipline used in every other series in this repository: if a technique
 discussed in the notes has no corresponding Academy lab, that gap is explicitly
