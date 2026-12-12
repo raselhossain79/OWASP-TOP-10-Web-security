@@ -107,7 +107,7 @@ Cookie: session=<attacker session>
 1. Map every endpoint that takes an identifier — in the path, a query string, a JSON body field, or a header.
 2. For each one, capture two authenticated sessions for two different low-privilege accounts (e.g. PortSwigger's `wiener` and `carlos`).
 3. Take a request that legitimately belongs to account A, and replay it using account B's session/cookie, unmodified except for swapping in account A's object ID.
-4. If the response returns account A's data (or successfully performs the action) while authenticated as B, the endpoint has no ownership check — this is exactly what tools like Autorize automate at scale (see file 7).
+4. If the response returns account A's data (or successfully performs the action) while authenticated as B, the endpoint has no ownership check — this is exactly what tools like Autorize automate at scale (see file 6).
 
 ## 8. Real-World Notes
 

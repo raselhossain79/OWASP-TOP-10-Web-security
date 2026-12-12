@@ -68,7 +68,7 @@ Where Autorize works passively and compares exactly two privilege levels (the hi
 ## 4. Limitations of Both Tools (Apply Judgment, Not Just Automation)
 
 - Neither tool understands **business logic context** — they detect "did this role get a similar/successful response," not "is this response actually the correct data for this user." A response that returns *different but still sensitive* data (e.g. a different victim's record instead of the original one) can be missed if it doesn't trigger the similarity/match heuristic.
-- Neither tool tests **multi-step process abuse** (file 6) automatically unless you specifically capture and add the final, action-performing request of that flow as one of the tested requests — they replay exactly what you give them, nothing more.
+- Neither tool tests **multi-step process abuse** (file 5) automatically unless you specifically capture and add the final, action-performing request of that flow as one of the tested requests — they replay exactly what you give them, nothing more.
 - Both depend entirely on the quality of the credentials you configure — an expired or wrong session for any role silently produces misleading "enforced" results for that role across the board.
 - Neither replaces manually reading the actual response bodies for high-impact endpoints before reporting a finding as confirmed.
 

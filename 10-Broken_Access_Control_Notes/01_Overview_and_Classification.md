@@ -55,14 +55,14 @@ Across every technique in this series, the underlying cause is almost always one
 |---|---|---|
 | **Missing check** | The endpoint exists and works; nobody added an authorization check to it at all. | File 4 |
 | **Client-trusted state** | Role, user ID, or permission is read from a parameter, cookie, or hidden field the client controls. | Files 3, 4 |
-| **Obscurity mistaken for security** | Sensitive functionality is "hidden" behind a non-obvious URL instead of actually being protected. | File 4, 6 |
+| **Obscurity mistaken for security** | Sensitive functionality is "hidden" behind a non-obvious URL instead of actually being protected. | File 4, 5 |
 | **Inconsistent enforcement across layers** | A reverse proxy, WAF, or front-end router enforces a rule the back-end application doesn't independently re-check (or vice versa). | File 4 |
-| **State assumed, not verified** | The app assumes a multi-step process was followed in order, instead of checking server-side that each precondition was actually met. | File 6 |
-| **Path/identifier left fully under user control** | The literal filesystem path or DB key used to fetch a resource is taken straight from user input with no ownership check. | Files 2, 5 |
+| **State assumed, not verified** | The app assumes a multi-step process was followed in order, instead of checking server-side that each precondition was actually met. | File 5 |
+| **Path/identifier left fully under user control** | The literal DB key used to fetch a resource is taken straight from user input with no ownership check. The same root cause, applied to filesystem paths instead of DB rows, is the subject of the companion `Path_Traversal_Notes` series. | File 2 |
 
 ## 5. Real-World Industry Note
 
-In production environments, access control testing is the part of a pentest that benefits least from automated scanners and most from **methodical manual testing with a proxy** (Burp Suite). Scanners are good at finding injection because injection has detectable side effects (errors, timing, reflected payloads). Access control failures usually return a perfectly normal-looking `200 OK` with legitimate-looking data — the only way to know it's wrong is to know *whose* data it should have been. This is precisely why tools like **Autorize** and **AuthMatrix** exist (file 7): they don't detect vulnerabilities by pattern-matching responses, they detect them by **replaying the exact same request under a different, lower-privileged session** and diffing the result. That's the manual technique automated.
+In production environments, access control testing is the part of a pentest that benefits least from automated scanners and most from **methodical manual testing with a proxy** (Burp Suite). Scanners are good at finding injection because injection has detectable side effects (errors, timing, reflected payloads). Access control failures usually return a perfectly normal-looking `200 OK` with legitimate-looking data — the only way to know it's wrong is to know *whose* data it should have been. This is precisely why tools like **Autorize** and **AuthMatrix** exist (file 6): they don't detect vulnerabilities by pattern-matching responses, they detect them by **replaying the exact same request under a different, lower-privileged session** and diffing the result. That's the manual technique automated.
 
 This series treats every technique the way you'd approach it on an actual engagement or bug bounty target: identify the access control model in use (vertical/horizontal/context-dependent), identify what the server is trusting that it shouldn't be, and manipulate exactly that trust point.
 
@@ -71,7 +71,8 @@ This series treats every technique the way you'd approach it on an actual engage
 - `02_IDOR_Techniques.md` — Insecure Direct Object References
 - `03_Privilege_Escalation_Horizontal_and_Vertical.md` — role and ownership escalation
 - `04_Missing_Function_Level_Access_Control.md` — unprotected/hidden functionality, platform-layer bypasses
-- `05_Path_Traversal_as_Access_Control.md` — file-system level object reference failures
-- `06_Forced_Browsing.md` — enumeration, multi-step process abuse, Referer-based control
-- `07_Autorize_and_AuthMatrix_Automation.md` — tool-assisted testing
-- `08_Cheatsheet_and_Lab_Mapping.md` — quick reference + full PortSwigger lab progression
+- `05_Forced_Browsing.md` — enumeration, multi-step process abuse, Referer-based control
+- `06_Autorize_and_AuthMatrix_Automation.md` — tool-assisted testing
+- `07_Cheatsheet_and_Lab_Mapping.md` — quick reference + full PortSwigger lab progression
+
+**Filesystem-level object reference failures (path traversal) are covered in the companion `Path_Traversal_Notes` series**, not in this one — see the note at the top of this series' README for why it was split out.
