@@ -1,6 +1,6 @@
 # Web Security — Quick Revision Sheets
 
-A compact recall companion for the SQL Injection, Cross-Site Scripting (XSS), Cross-Site Request Forgery (CSRF), and Cross-Origin Resource Sharing (CORS) study notes and lab write-ups.
+A compact recall companion for the SQL Injection, Cross-Site Scripting (XSS), Cross-Site Request Forgery (CSRF), Cross-Origin Resource Sharing (CORS), and Server-Side Request Forgery (SSRF) study notes and lab write-ups.
 
 These sheets are **not replacements** for the detailed notes, testing playbooks, or PortSwigger lab reports. Their purpose is to help you rebuild the correct mental model quickly before practical work or an interview.
 
@@ -12,6 +12,7 @@ These sheets are **not replacements** for the detailed notes, testing playbooks,
 | [02 — XSS](02-XSS-Quick-Revision.md) | Sources, sinks, contexts, execution and impact |
 | [03 — CSRF](03-CSRF-Quick-Revision.md) | Browser authority, request validation, cookies and PoC verification |
 | [04 — CORS](04-CORS-Quick-Revision.md) | SOP, CORS headers, origin trust and browser-readable responses |
+| [05 — SSRF](05-SSRF-Quick-Revision.md) | Server-side fetching, direct/blind SSRF, OAST validation and impact |
 
 ## How to revise
 
@@ -38,7 +39,7 @@ After completing a topic, revisit it around Day 1, Day 3, Day 7, Day 14, and Day
 
 - Work only within authorized scope and follow the program rules.
 - A tool finding, unusual response, missing header, or successful Repeater request is an observation—not automatically a vulnerability.
-- Validate behavior in the context that matters: database behavior for SQLi, browser execution for XSS, browser-originated state changes for CSRF, and browser response readability for CORS.
+- Validate behavior in the context that matters: database behavior for SQLi, browser execution for XSS, browser-originated state changes for CSRF, browser response readability for CORS, and server-side request behavior for SSRF.
 - Use controlled accounts and test data. Minimize data access and avoid destructive actions.
 - Treat payloads as examples, not universal solutions. The injection context, framework, browser, server configuration, and application logic matter.
 - Use LLM-generated analysis as a hypothesis. Verify it against the request, response, browser behavior, and authorized test environment.
