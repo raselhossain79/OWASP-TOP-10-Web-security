@@ -54,56 +54,60 @@ Goal: comfortable with HTTP, cookies, Burp Proxy, Repeater, Intruder.
 | 8 | 03 SSTI | PS: Server-side template injection | THM, HTB Academy |
 | 9 | 04 XXE | PS: XXE injection | WG, THM |
 | 10 | 14 SSRF | PS: SSRF | THM, local metadata practice |
-| 11 | 20 LFI / RFI | PS: Path traversal (partial only) | DVWA, bWAPP, THM LFI rooms |
-| 12 | 19 File Upload | PS: File upload vulnerabilities | DVWA, THM |
-| 13 | 07 NoSQL Injection | PS: NoSQL injection | JS |
-| 14 | 05 LDAP Injection | Not on PS | bWAPP, THM, local OpenLDAP lab |
-| 15 | 08 XPath Injection | Not on PS | bWAPP, local XML lab |
+| 11 | **32 Path Traversal** | PS: Path traversal (all 6 labs, full topic) | DVWA, bWAPP |
+| 12 | 20 LFI / RFI | No dedicated PS topic — builds directly on the traversal primitive from #11, then adds PHP wrapper / log-poisoning / RFI escalation on top | DVWA, bWAPP, THM LFI rooms |
+| 13 | 19 File Upload | PS: File upload vulnerabilities | DVWA, THM |
+| 14 | 07 NoSQL Injection | PS: NoSQL injection | JS |
+| 15 | 05 LDAP Injection | Not on PS | bWAPP, THM, local OpenLDAP lab |
+| 16 | 08 XPath Injection | Not on PS | bWAPP, local XML lab |
+
+> Note: path traversal and LFI/RFI used to be practiced as one merged step (PS's path traversal labs stood in as "partial" LFI/RFI practice). They're now split into two repo folders and two roadmap steps — do #11 first to nail the traversal/filter-bypass mechanism itself, then #12 to layer on the inclusion/execution depth (wrappers, log poisoning, RFI) that PS's labs don't cover.
 
 ## Phase 3: Authentication, access control, sessions
 
 | Order | Topic | Primary platform | Extra practice |
 |---|---|---|---|
-| 16 | 12 Auth Failures | PS: Authentication | DVWA brute force, JS |
-| 17 | 10 Broken Access Control | PS: Access control (IDOR) | JS, WG |
-| 18 | 13 Cryptographic Failures (JWT part) | PS: JWT | JS, WG |
-| 19 | 24 OAuth part | PS: OAuth authentication | THM |
-| 20 | 27 Mass Assignment | PS: API testing (partial) | JS, crAPI |
-| 21 | 15 Host Header Injection | PS: HTTP Host header attacks | PL |
+| 17 | 12 Auth Failures | PS: Authentication | DVWA brute force, JS |
+| 18 | 10 Broken Access Control | PS: Access control (IDOR) | JS, WG |
+| 19 | 13 Cryptographic Failures (JWT part) | PS: JWT | JS, WG |
+| 20 | 24 OAuth part | PS: OAuth authentication | THM |
+| 21 | 27 Mass Assignment | PS: API testing (partial) | JS, crAPI |
+| 22 | 15 Host Header Injection | PS: HTTP Host header attacks | PL |
 
 ## Phase 4: Advanced web
 
 | Order | Topic | Primary platform | Extra practice |
 |---|---|---|---|
-| 22 | 16 HTTP Request Smuggling | PS: Request smuggling | PL |
-| 23 | 17 Web Cache Poisoning and Deception | PS: Web cache poisoning, Web cache deception | none needed at first |
-| 24 | 21 Insecure Deserialization | PS: Insecure deserialization | WG, PL |
-| 25 | 26 Race Conditions | PS: Race conditions | PL |
-| 26 | 25 Client-side JS (Prototype Pollution, DOM Clobbering, WebSocket, postMessage) | PS: Prototype pollution, DOM clobbering, WebSockets | JS |
-| 27 | 28 Insecure Design | PS: Business logic vulnerabilities | JS |
-| 28 | 18 HTTP Parameter Pollution | PS: API testing (server-side parameter pollution) | bWAPP, PL |
-| 29 | 09 CRLF Injection | No dedicated PS lab | PL, local test apps |
+| 23 | 16 HTTP Request Smuggling | PS: Request smuggling | PL |
+| 24 | 17 Web Cache Poisoning and Deception | PS: Web cache poisoning, Web cache deception | none needed at first |
+| 25 | 21 Insecure Deserialization | PS: Insecure deserialization | WG, PL |
+| 26 | 26 Race Conditions | PS: Race conditions | PL |
+| 27 | 25 Client-side JS (Prototype Pollution, DOM Clobbering, WebSocket, postMessage) | PS: Prototype pollution, DOM clobbering, WebSockets | JS |
+| 28 | 28 Insecure Design | PS: Business logic vulnerabilities | JS |
+| 29 | 18 HTTP Parameter Pollution | PS: API testing (server-side parameter pollution) | bWAPP, PL |
+| 30 | 09 CRLF Injection | No dedicated PS lab | PL, local test apps |
 
 ## Phase 5: Misconfiguration, recon, infrastructure (mostly outside PortSwigger)
 
 | Order | Topic | Where to practice |
 |---|---|---|
-| 30 | 29 Security Misconfiguration | PS: Information disclosure labs (partial), JS, local Nikto scans |
-| 31 | 30 Vulnerable Components | THM, local vulnerable app versions with Retire.js / Dependency-Check |
-| 32 | 31 Integrity Failures | WG, own CI/CD test repo on GitHub |
-| 33 | 32 Logging and Monitoring Failures | Local app log review, THM |
-| 34 | 33 Subdomain Takeover and Recon | can-i-take-over-xyz, THM, own test domain, bug bounty recon on in-scope programs only |
-| 35 | 35 WordPress Pentest | Local WordPress install + WPScan, THM WordPress rooms |
-| 36 | 36 TLS Security Assessment | testssl.sh against badssl.com and your own server |
-| 37 | 37 DNS Rebinding | Local lab only, follow the notes |
+| 31 | 29 Security Misconfiguration | PS: Information disclosure labs (partial), JS, local Nikto scans |
+| 32 | 30 Vulnerable Components | THM, local vulnerable app versions with Retire.js / Dependency-Check |
+| 33 | 31 Integrity Failures | WG, own CI/CD test repo on GitHub |
+| 34 | 33 Logging and Monitoring Failures | Local app log review, THM |
+| 35 | 34 Subdomain Takeover and Recon | can-i-take-over-xyz, THM, own test domain, bug bounty recon on in-scope programs only |
+| 36 | 36 WordPress Pentest | Local WordPress install + WPScan, THM WordPress rooms |
+| 37 | 37 TLS Security Assessment | testssl.sh against badssl.com and your own server |
+| 38 | 38 DNS Rebinding | Local lab only, follow the notes |
 
 ## Phase 6: Chaining and real-world
 
 | Order | Topic | Where to practice |
 |---|---|---|
-| 38 | 34 Real World Chaining | PS Expert labs, HTB machines, THM web rooms, mock reports |
+| 39 | 35 Real World Chaining | PS Expert labs, HTB machines, THM web rooms, mock reports |
+| 40 | 39 Recon & Attack Framework | Not a lab topic — this is the scope-to-report framework that ties every topic above into one engagement. Apply it end-to-end on an authorized real target or a full HTB/THM box once every phase above is done, instead of practicing it against isolated labs |
 
-Finish by doing PortSwigger **Expert** labs for every topic you completed, then write one full chained report.
+Finish by doing PortSwigger **Expert** labs for every topic you completed, then write one full chained report using the `39-Recon-Attack-Framework` structure.
 
 ---
 
@@ -125,6 +129,7 @@ Only test systems you own, local labs, or targets explicitly in scope of an auth
 | 03 SSTI | [ ] | [ ] | [ ] | [ ] | |
 | 04 XXE | [ ] | [ ] | [ ] | [ ] | |
 | 14 SSRF | [ ] | [ ] | [ ] | [ ] | |
+| 32 Path Traversal | [ ] | [ ] | [ ] | [ ] | |
 | 20 LFI/RFI | [ ] | [ ] | [ ] | [ ] | |
 | 19 File Upload | [ ] | [ ] | [ ] | [ ] | |
 | 07 NoSQL | [ ] | [ ] | [ ] | [ ] | |
@@ -143,5 +148,13 @@ Only test systems you own, local labs, or targets explicitly in scope of an auth
 | 28 Insecure Design | [ ] | [ ] | [ ] | [ ] | |
 | 18 HPP | [ ] | [ ] | [ ] | [ ] | |
 | 09 CRLF | [ ] | [ ] | [ ] | [ ] | |
-| 29-37 Misconfig, recon, infra | [ ] | [ ] | [ ] | [ ] | |
-| 34 Chaining | [ ] | [ ] | [ ] | [ ] | |
+| 29 Security Misconfiguration | [ ] | [ ] | [ ] | [ ] | |
+| 30 Vulnerable Components | [ ] | [ ] | [ ] | [ ] | |
+| 31 Integrity Failures | [ ] | [ ] | [ ] | [ ] | |
+| 33 Logging & Monitoring | [ ] | [ ] | [ ] | [ ] | |
+| 34 Subdomain Takeover & Recon | [ ] | [ ] | [ ] | [ ] | |
+| 36 WordPress Pentest | [ ] | [ ] | [ ] | [ ] | |
+| 37 TLS Security Assessment | [ ] | [ ] | [ ] | [ ] | |
+| 38 DNS Rebinding | [ ] | [ ] | [ ] | [ ] | |
+| 35 Real World Chaining | [ ] | [ ] | [ ] | [ ] | |
+| 39 Recon & Attack Framework | [ ] | [ ] | [ ] | [ ] | |
