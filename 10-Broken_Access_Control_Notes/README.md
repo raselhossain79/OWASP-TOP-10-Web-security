@@ -18,7 +18,6 @@ A complete, GitHub-ready reference series on Broken Access Control vulnerabiliti
 
 ## How This Series Is Built
 
-- **Full English only** — no Bangla/Banglish anywhere in this series.
 - **Every example is broken down mechanically** — what specifically is being changed in the request, and exactly why that change defeats the control in place. No "just try this" payloads.
 - **Real-world framing throughout** — each technique file includes notes on how the issue actually shows up in production systems, bug bounty programs, and professional engagements, not only how it appears in a lab.
 - **Lab mappings follow the Academy's own published order**, not a thematic regrouping — confirmed directly against the current Access Control topic page and cross-checked against multiple independent lab-order references before being finalized in this series.
