@@ -75,13 +75,42 @@ The restriction could be implemented by an intermediate front-end component, suc
 
 This suggested investigating whether the backend could interpret the requested URL differently from the front-end.
 
+### Additional Investigation: Differential Response Testing
+
+During real-world testing, candidate URL override headers can be investigated by comparing a normal response with a response containing a harmless, non-existent path.
+
+**Baseline request:**
+
+```http
+GET / HTTP/1.1
+Host: <LAB-HOST>
+```
+
+**Test request:**
+
+```http
+GET / HTTP/1.1
+Host: <LAB-HOST>
+X-Original-URL: /not-found-123
+```
+
+Compare the HTTP status code, response body, content length, and redirect behavior.
+
+For example, if the baseline returns `200 OK` but the modified request returns `404 Not Found`, this suggests that the supplied header may be influencing request routing.
+
+**Important:** A response change is only an indicator, not definitive proof that the backend honored the header. A proxy, middleware, or another routing component may also cause the difference. Further verification is necessary.
+
+This technique can also be applied individually to other candidate headers, such as `X-Rewrite-URL`, without combining multiple headers in the initial test.
+
+*Note: This is an additional general testing technique. This specific differential test was not performed during this lab.*
+
 ---
 
 ## 3. Identifying the URL Override Mechanism
 
 ### Step 2: Test the `X-Original-URL` Header
 
-The lab description explicitly mentioned that the backend framework supports `X-Original-URL`.
+The lab description explicitly mentioned that the backend framework supports the `X-Original-URL` HTTP header.
 
 I changed the actual request path from `/admin` to `/` and added the override header.
 
@@ -122,7 +151,7 @@ The HTML response revealed the following entries:
 </div>
 ```
 
-This confirmed that the URL override worked.
+This confirmed that the bypass worked.
 
 The front-end received `/`, which was allowed, while the backend interpreted the overridden URL as `/admin`.
 
@@ -191,7 +220,7 @@ Instead of assuming that the header alone was sufficient, I modified the origina
 
 ### Step 5: Successful Delete Request
 
-I added `username=carlos` to the original request URL while retaining the complete overridden endpoint.
+I added `username=carlos` to the original request URL while retaining the overridden administrative endpoint.
 
 **Successful Request:**
 
@@ -199,7 +228,7 @@ I added `username=carlos` to the original request URL while retaining the comple
 GET /?username=carlos HTTP/1.1
 Host: <LAB-HOST>
 Cookie: session=<SESSION-COOKIE>
-X-Original-URL: /admin/delete?username=carlos
+X-Original-URL: /admin/delete
 ```
 
 **Response:**
@@ -214,7 +243,7 @@ The application returned a redirect to `/admin`.
 
 This was consistent with the expected behavior after invoking the delete functionality.
 
-**Important:** The successful request included the query parameter in both the original request target and the override header. The earlier 400 response showed that including it only in the override header was insufficient in this test.
+**Important:** In this successful request, the endpoint path was supplied through `X-Original-URL`, while the `username` parameter was supplied through the original request URL.
 
 ---
 
@@ -227,7 +256,7 @@ The browser generated another request:
 ```http
 GET /admin HTTP/1.1
 Host: <LAB-HOST>
-X-Original-URL: /admin/delete?username=carlos
+X-Original-URL: /admin/delete
 Cookie: session=<SESSION-COOKIE>
 ```
 
@@ -250,7 +279,7 @@ The two requests had different purposes:
 
 ```http
 GET /?username=carlos
-X-Original-URL: /admin/delete?username=carlos
+X-Original-URL: /admin/delete
 ```
 
 The actual request path was `/`, so the front-end restriction was bypassed. The application processed the administrative endpoint and returned a redirect.
@@ -303,14 +332,6 @@ If the backend then honors `X-Original-URL`, it processes the request using `/ad
 
 This inconsistency creates an opportunity to bypass URL-based restrictions.
 
-### Why This Is a Broken Access Control Vulnerability
-
-The security boundary relies on the front-end blocking requests to sensitive administrative paths.
-
-However, the backend accepts an alternative URL representation without ensuring that the same access control policy is enforced.
-
-Consequently, an attacker can reach restricted functionality through a request that appears harmless to the front-end.
-
 ---
 
 ## 8. Proof of Concept (PoC)
@@ -330,7 +351,8 @@ X-Original-URL: /admin
 ```http
 GET /?username=carlos HTTP/1.1
 Host: <LAB-HOST>
-X-Original-URL: /admin/delete?username=carlos
+Cookie: session=<SESSION-COOKIE>
+X-Original-URL: /admin/delete
 ```
 
 **Observed result:**
@@ -418,6 +440,7 @@ Do not assume that receiving `200 OK` proves an authorization bypass. Confirm th
 - URL interpretation differences between proxies and backend frameworks can create access-control bypasses.
 - `X-Original-URL` can override the URL path in configurations that support it.
 - A request to `/` can potentially reach a protected backend route when the override header is honored.
+- Differential response testing can help identify whether candidate headers influence request routing.
 - Query parameter handling must be tested rather than assumed. In this lab, the parameter had to be included in the original request target as well.
 - A `302 Found` response may follow a successfully executed administrative action.
 - A subsequent `403 Forbidden` on the redirect request does not necessarily invalidate the preceding action.
