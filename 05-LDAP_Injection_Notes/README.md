@@ -37,7 +37,3 @@ Every payload in this series is broken down piece by piece — no payload is pre
 ## Recommended Reading Order
 
 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08. File 02 is foundational and is assumed knowledge in every file after it. File 03 should be read before 04–06 whenever Step 0 (file 07, section 1) shows that special characters are being filtered — otherwise proceed straight from 02 to 04.
-
-## Language
-
-All content is written in English only.
