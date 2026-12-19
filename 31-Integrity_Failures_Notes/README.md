@@ -47,6 +47,5 @@ Academy labs. That alternative practice setup is documented in the same file.
   resulting behavior is exploitable or defensive, never "just run this."
 - Every technique file includes at least one verified, named real-world incident,
   not hypothetical scenarios.
-- Full English only, no Bangla/Banglish.
 - Honest disclosure where Academy lab coverage doesn't exist, rather than a
   fabricated mapping.
