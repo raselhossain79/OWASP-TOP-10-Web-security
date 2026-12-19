@@ -46,7 +46,6 @@ The full progression table lives in `08_SSTI_Cheatsheet_and_Lab_Mapping.md`.
 - Every payload is shown, then immediately broken down token-by-token underneath it.
 - "Real-world note" call-outs appear in every file — these describe how the technique shows up in actual
   production stacks, CVEs, or bug bounty reports, not just academy labs.
-- All content is written in full English. No Bangla or Banglish text appears anywhere in this series.
 - Commands assume a Linux attack host (Kali-style) with Python 3 and pip available unless stated otherwise.
 
 ## Disclaimer
