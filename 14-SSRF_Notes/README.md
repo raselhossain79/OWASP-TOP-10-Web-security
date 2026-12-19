@@ -37,7 +37,6 @@ endpoints became high-value, frequently reachable targets.
   set — this series does not pad the mapping with labs that don't exist or
   labs borrowed from other topics (e.g. the XXE-to-SSRF lab is noted separately
   in the cheatsheet as a cross-topic bonus, not counted as an SSRF-topic lab).
-- **Full English only.** No Bangla/Banglish in any file.
 - **Real-world framing** in every file — actual disclosed breaches, bug bounty
   patterns, and production architecture notes, not just lab walkthroughs.
 
