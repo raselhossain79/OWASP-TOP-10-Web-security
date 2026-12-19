@@ -28,4 +28,3 @@ Part of the OWASP Top 10, **A03:2021 – Injection** category. Companion series 
 - Every payload section states explicitly whether it targets Linux (`sh`/`bash`), Windows `cmd.exe`, or PowerShell, since operator syntax differs meaningfully between them.
 - PortSwigger lab references use the Academy's actual lab names and progression order, not topic groupings.
 - Every file ends with real-world engagement notes, common mistakes, and report-writing considerations.
-- Written entirely in English.
