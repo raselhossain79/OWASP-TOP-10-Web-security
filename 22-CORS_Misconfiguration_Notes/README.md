@@ -61,5 +61,3 @@ disclosed rather than papered over.
   explanation of what each statement does and why it's necessary.
 - Real-world framing is included in every file: how this surfaces in actual APIs,
   SPAs, and microservice architectures, not just synthetic lab apps.
-- Written entirely in English. No Bangla or Banglish anywhere in this series,
-  per standing documentation convention.
