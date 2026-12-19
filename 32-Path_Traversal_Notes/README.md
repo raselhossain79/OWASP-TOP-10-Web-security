@@ -26,7 +26,6 @@ See `10-Broken_Access_Control_Notes/` for the IDOR, privilege escalation, and fu
 
 ## How This Series Is Built
 
-- **Full English only** — no Bangla/Banglish anywhere in this series.
 - **Every example is broken down mechanically** — what specifically is being changed in the request, and exactly why that change defeats the control in place. No "just try this" payloads.
 - **Not lab-solving-focused.** The six Academy labs are covered in full (file 02), but each bypass is explicitly tied to the real-world filter mistake it represents, and the series goes well beyond the lab set — encoding tricks, platform-specific quirks, impact escalation to RCE, and testing methodology that a lab environment doesn't require.
 - **Real-world framing throughout** — how each issue shows up in production systems, bug bounty programs, and professional engagements, not only how it appears in a lab.
