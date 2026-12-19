@@ -35,4 +35,3 @@ in file 5) to keep the hands-on component honest.
 - Real-world framing is included in every file: how this vulnerability class actually appears in
   production (SOAP services, LDAP/XML hybrid auth stores, legacy XML-backed CMS systems, SAML/XML
   config parsers, mobile app backends using XML data stores).
-- Full English only, no Bangla/Banglish, matching the rest of the note repository.
