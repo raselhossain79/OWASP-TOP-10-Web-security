@@ -43,4 +43,3 @@ demonstrating account-takeover impact.
   lives under a different Academy topic.
 - Real-world/industry framing is included throughout — how this shows up in actual cloud
   and microservice architectures, not just lab theory.
-- Written entirely in English.
