@@ -26,7 +26,6 @@ If you're new to the topic, read in file order — each file ends with a short p
 - PortSwigger labs are mapped in the order they actually appear on the Academy, not reordered by personal preference.
 - Where a lab's exact difficulty tier could not be independently re-verified at time of writing, this is explicitly flagged rather than stated as certain — see the honesty note in file 05, Part B.
 - Gaps in lab coverage, or related-but-out-of-scope topics (Web Cache Deception, the request smuggling crossover lab), are disclosed explicitly rather than silently omitted.
-- All content is written in full English. No Bangla or Banglish appears anywhere in this series.
 
 ## Practice Platform
 
