@@ -56,8 +56,3 @@ hardcoded-secret discovery are **not lab-based on the Academy** — they are rea
 external-tooling skills. File 05 is explicit about which techniques have a matching lab and
 which are covered as professional methodology instead, so nothing here pretends a lab
 exists when it doesn't.
-
-## Language Policy
-
-All files in this series are written in full English only. No Bangla or Banglish text
-appears anywhere in this repository.
