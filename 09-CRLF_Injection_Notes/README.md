@@ -46,7 +46,6 @@ file rather than inventing a lab that doesn't exist.
 
 ## How this series is built
 
-- Full English only, no Bangla/Banglish, per documentation standard.
 - Every payload is broken down piece by piece — what each byte/sequence does
   and why the parser breaks, never "just use this."
 - Real-world notes in every file: what this actually looks like in bug
