@@ -43,8 +43,3 @@ backends, ML/data pipelines, and CI tooling; .NET via enterprise web apps and Vi
 two language sections are explicitly marked as **non-Academy / real-world extension** content
 so there's no confusion about what you can practice on PortSwigger versus what you need to
 practice in your own lab (Docker containers, local VMs, etc.).
-
-## Standing Rule
-
-All notes, cheat sheets, and reference documents in this repository are written in full English
-only. No Bangla or Banglish text appears anywhere in the written content.
