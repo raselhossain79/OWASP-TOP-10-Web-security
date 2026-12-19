@@ -53,4 +53,3 @@ arbitrary other authenticated user's session — not just the tester's own.
   vectors, response queue poisoning, request tunnelling, and the
   browser-powered/client-side desync family), flagged as natural follow-on topics
   rather than claimed coverage.
-- Written entirely in English.
