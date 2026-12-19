@@ -27,7 +27,6 @@ trusts data or structure it should not trust.
 
 ## Conventions Used Throughout
 
-- **English only.** No Bangla/Banglish in any file, per series-wide documentation standard.
 - **Mechanism before payload.** Every payload is broken down piece by piece — what each
   token does, why the browser/engine behaves that way, and why that behavior is dangerous.
 - **Lab mapping in Academy order.** Labs are listed in PortSwigger's own difficulty
