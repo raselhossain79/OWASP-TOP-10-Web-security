@@ -36,7 +36,6 @@ is a different way of weaponizing the gap between two layers that disagree with 
 - **Honest PortSwigger Web Security Academy lab mapping.** Labs are listed in the exact
   difficulty/topic order they appear in on the Academy. Where Academy coverage doesn't exist
   for a technique, that gap is stated directly rather than papered over.
-- **English only.** No Bangla/Banglish anywhere in this series, per your standing requirement.
 
 ## Suggested reading order
 
