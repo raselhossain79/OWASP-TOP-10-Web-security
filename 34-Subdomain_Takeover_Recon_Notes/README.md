@@ -48,4 +48,3 @@ than Academy.
 - Every command is broken down flag by flag — what it does and why, never "just run this."
 - Real-world industry framing in every file (what this looks like on an actual program).
 - Honest gap disclosure where lab coverage doesn't exist.
-- Full English only.
