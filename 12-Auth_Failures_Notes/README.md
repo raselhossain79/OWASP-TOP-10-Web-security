@@ -7,7 +7,7 @@ Security Academy labs in their official Academy progression order.
 This series follows the same structural conventions as the SQL Injection,
 Insecure Deserialization, and other A0x series in this repository: flag-by-flag
 command breakdowns, honest lab mapping (no fabricated mappings where no lab
-exists), real-world industry framing, and full English output.
+exists), real-world industry framing.
 
 ## File Index
 
