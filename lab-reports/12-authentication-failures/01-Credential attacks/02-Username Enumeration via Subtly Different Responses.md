@@ -243,7 +243,70 @@ This confirmed that authentication had succeeded and the account page was access
 
 The lab displayed the solved status.
 
-## 7. Complete Attack Flow
+## 7. Root Cause
+
+The root cause is inconsistent authentication failure responses.
+
+The application reveals different error-message formatting depending on username validity.
+
+Although the application attempts to provide a generic error message, the punctuation difference creates an information disclosure channel.
+
+An attacker can automate requests and distinguish valid usernames from invalid ones without successfully authenticating.
+
+This information can then be combined with password brute-force attacks to compromise accounts.
+
+### 7.1 Developer Intent vs. Implementation Mistake
+
+An important question is whether the developer intentionally introduced this response difference or whether it happened accidentally.
+
+In a real application, this kind of difference could result from an implementation oversight rather than an intentional decision to disclose username validity.
+
+For example, consider the following hypothetical backend logic:
+
+```javascript
+if (!userExists(username)) {
+    return "Invalid username or password.";
+}
+
+if (!passwordMatches(username, password)) {
+    return "Invalid username or password";
+}
+```
+
+Here, the application follows two different validation paths:
+
+- Username does not exist: The error message ends with a full stop.
+- Username exists but password is incorrect: The error message has no final full stop.
+
+The developer might have intended to display the same generic error message in both cases but accidentally introduced a formatting inconsistency while implementing the separate conditions.
+
+**Important:** This is illustrative pseudocode, not the actual source code of the PortSwigger lab. Since this was a black-box assessment, the internal implementation and developer's actual intentions could not be confirmed.
+
+There is also an important distinction between intentional logic and unintended information disclosure:
+
+| Behavior | Possible developer intention |
+|---|---|
+| Separate username and password validation paths | Intentional |
+| Different error-message formatting | Potentially accidental |
+| Exposing username validity through response differences | Unintended security consequence |
+
+The important lesson is that developers may intentionally implement different internal validation paths without intending to expose their results to external users.
+
+### How to Think About This During Real Engagements
+
+As a penetration tester, I do not need access to the source code or knowledge of the developer's intentions to identify this vulnerability.
+
+Instead, I focus on observable application behavior:
+
+1. Submit a login request with an invalid username and an incorrect password.
+2. Submit another request with a potentially valid username and the same incorrect password.
+3. Compare response bodies, punctuation, whitespace, response lengths, and other observable differences.
+4. Repeat the tests to establish whether the difference is consistent.
+5. Determine whether the difference reliably reveals username validity.
+
+This is a black-box testing approach: identify an externally observable difference, establish what information it reveals, and demonstrate its security impact.
+
+## 8. Complete Attack Flow
 
 ```text
 Intercept POST /login
@@ -281,18 +344,6 @@ Access /my-account?id=anaheim
         v
 Authentication successfully verified
 ```
-
-## 8. Root Cause
-
-The root cause is inconsistent authentication failure responses.
-
-The application reveals different error-message formatting depending on username validity.
-
-Although the application attempts to provide a generic error message, the punctuation difference creates an information disclosure channel.
-
-An attacker can automate requests and distinguish valid usernames from invalid ones without successfully authenticating.
-
-This information can then be combined with password brute-force attacks to compromise accounts.
 
 ## 9. Security Impact
 
@@ -344,6 +395,8 @@ Detect unusual login patterns, repeated failed attempts, and automated username 
 - Username enumeration can happen through small differences in response content.
 - Punctuation, whitespace, response length, and HTML structure can act as enumeration indicators.
 - A generic error message does not guarantee protection against username enumeration.
+- Different internal code paths can unintentionally expose information through inconsistent responses.
+- In black-box testing, the observable behavior matters more than knowing the developer's actual intention.
 - Automated response filtering can help identify subtle differences across large numbers of requests.
 - Once a valid username is discovered, password brute-force testing can be performed against that account.
 - A 302 redirect can be a useful authentication-success indicator, but it must be verified.
