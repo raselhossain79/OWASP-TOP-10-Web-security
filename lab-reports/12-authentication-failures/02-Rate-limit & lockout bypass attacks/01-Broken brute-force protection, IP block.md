@@ -83,7 +83,7 @@ Start from a clean, unblocked state. Alternate a successful `wiener:peter` login
 
 ### Step 3 — Generate aligned payload files
 
-Use [`generate_payloads.sh`](./generate_payloads.sh) to create three files beside the script:
+Use [`generate_payloads.sh`](./01.1-generate_payloads.sh) to create three files beside the script:
 
 - `usernames.txt` — username payload set.
 - `passwords.txt` — password payload set.
