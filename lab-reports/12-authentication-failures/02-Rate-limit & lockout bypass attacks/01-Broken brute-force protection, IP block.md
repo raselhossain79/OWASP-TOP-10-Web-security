@@ -156,7 +156,7 @@ Log in as `carlos` with the identified password and open `/my-account`. The lab 
 
 The complete generator is maintained as a separate file so it can be run directly:
 
-- [`generate_payloads.sh`](./generate_payloads.sh)
+- [`generate_payloads.sh`](./01.1-generate_payloads.sh)
 
 The lab-specific values are grouped near the top of the script:
 
