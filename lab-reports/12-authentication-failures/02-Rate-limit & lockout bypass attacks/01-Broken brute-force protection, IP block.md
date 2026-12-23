@@ -83,7 +83,7 @@ Start from a clean, unblocked state. Alternate a successful `wiener:peter` login
 
 ### Step 3 — Generate aligned payload files
 
-Use [`generate_payloads.sh`](./01.1-generate_payloads.sh) to create three files beside the script:
+Use [`01.1-generate_payloads.sh`](./01.1-generate_payloads.sh) to create three files beside the script:
 
 - `usernames.txt` — username payload set.
 - `passwords.txt` — password payload set.
@@ -92,8 +92,8 @@ Use [`generate_payloads.sh`](./01.1-generate_payloads.sh) to create three files 
 Example:
 
 ```bash
-chmod +x generate_payloads.sh
-./generate_payloads.sh pass.txt
+chmod +x 01.1-generate_payloads.sh
+./01.1-generate_payloads.sh pass.txt
 ```
 
 The candidate file must contain one candidate password per line. The generator inserts the working account before every target-account candidate.
@@ -156,7 +156,7 @@ Log in as `carlos` with the identified password and open `/my-account`. The lab 
 
 The complete generator is maintained as a separate file so it can be run directly:
 
-- [`generate_payloads.sh`](./01.1-generate_payloads.sh)
+- [`01.1-generate_payloads.sh`](./01.1-generate_payloads.sh)
 
 The lab-specific values are grouped near the top of the script:
 
