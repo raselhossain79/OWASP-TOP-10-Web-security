@@ -81,9 +81,9 @@ prefixes in this repo.
 | 07 | NoSQL Injection | `07-NoSQL_Injection_Notes/` | ⬜ Planned | 🟡 Medium | Important specifically when the stack is MongoDB/Node.js-based |
 | 08 | XPath Injection | `08-XPath_Injection_Notes/` | ⬜ Planned | ⚪ Low | Niche — only relevant against XML-backed query systems |
 | 09 | CRLF / HTTP Header Injection | `09-CRLF_Injection_Notes/` | ⬜ Planned | 🟡 Medium | Often a stepping stone into cache poisoning/header-based chains |
-| 10 | Broken Access Control | `10-Broken_Access_Control_Notes/` | ⬜ Planned | 🔴 High | **One of the most common bug bounty finding categories** — IDOR, privilege escalation, function-level checks |
+| 10 | Broken Access Control | `10-Broken_Access_Control_Notes/` | ✅ Complete | 🔴 High | **One of the most common bug bounty finding categories** — IDOR, privilege escalation, function-level checks |
 | 11 | Cross-Site Request Forgery | `11-CSRF_Notes/` | ✅ Complete | 🟡 Medium | Less common than pre-2020 due to SameSite defaults, but still found and chains well with XSS |
-| 12 | Identification & Auth Failures | `12-Auth_Failures_Notes/` | ⬜ Planned | 🔴 High | Brute force, session flaws, MFA bypass — consistently found in real assessments |
+| 12 | Identification & Auth Failures | `12-Auth_Failures_Notes/` | ✅ Complete | 🔴 High | Brute force, session flaws, MFA bypass — consistently found in real assessments |
 | 13 | Cryptographic Failures | `13-Cryptographic_Failures_Notes/` | ⬜ Planned | 🟡 Medium | JWT misconfiguration specifically is increasingly common and high-value |
 | 14 | Server-Side Request Forgery | `14-SSRF_Notes/` | ✅ Complete | 🔴 High | High payout, very common on cloud-hosted modern apps (metadata endpoint abuse) |
 | 15 | Host Header Injection / Reset Poisoning | `15-Host_Header_Injection_Notes/` | ⬜ Planned | 🟡 Medium | Specific but high-impact chain (account takeover via reset link) |
